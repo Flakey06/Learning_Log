@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getEntries } from "@/lib/db";
-import { isAuthenticated } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +16,8 @@ function revisionInfo(entry: { learned_at:string; revision_dates?:Date[] }) {
 }
 
 export default async function Dashboard({searchParams}:{searchParams:Promise<{topic?:string}>}) {
-  if (!(await isAuthenticated())) redirect("/login");
-  const entries = await getEntries(365);
+  const user=await currentUser();if(!user)redirect("/login");
+  const entries = await getEntries(user.id,365);
   const selectedTopic=(await searchParams).topic;
   const topicNames=Array.from(new Set(entries.map(entry=>entry.topic||"Unfiled"))).sort();
   const visibleEntries=selectedTopic?entries.filter(entry=>(entry.topic||"Unfiled")===selectedTopic):entries;
@@ -28,7 +28,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<{to
   let streak=0; for(let i=0;i<365;i++){const d=new Date(today);d.setUTCDate(d.getUTCDate()-i);if(counts.has(dateKey(d))) streak++;else if(i>0 || !counts.has(dateKey(d))) break;}
   const heatmap = Array.from({length:84},(_,i)=>{const d=new Date(today);d.setUTCDate(d.getUTCDate()-(83-i));const count=counts.get(dateKey(d))??0;return { key:dateKey(d), count };});
   return <main>
-    <a className="logout" href="/api/logout">Log out</a><p className="eyebrow">Personal dashboard</p><h1>Keep learning.</h1><p className="subtitle">Small notes become visible progress.</p>
+    <div className="account-links"><a href="/friends">Friends</a><a href="/connect-telegram">{user.telegram_user_id?"Telegram connected":"Connect Telegram"}</a><a href="/api/logout">Log out</a></div><p className="eyebrow">{user.name}&apos;s dashboard</p><h1>Keep learning.</h1><p className="subtitle">Small notes become visible progress.</p>
     <section className="stats"><div className="card"><span className="label">Current streak</span><span className="number">{streak} days</span></div><div className="card"><span className="label">Due for revision</span><span className="number">{dueCount}</span></div><div className="card"><span className="label">Total notes</span><span className="number">{entries.length}</span></div></section>
     <section className="card"><h2>Last 12 weeks</h2><div className="grid">{heatmap.map(d=><div key={d.key} className="day" data-level={Math.min(3,d.count)} title={`${d.key}: ${d.count} note${d.count===1?"":"s"}`} />)}</div></section>
     <section className="library"><aside className="folders card"><h2>Folders</h2><a className={!selectedTopic?"active":""} href="/">All learning <span>{entries.length}</span></a>{topicNames.map(topic=><a className={selectedTopic===topic?"active":""} href={`/?topic=${encodeURIComponent(topic)}`} key={topic}><span className="folder-name">{topic.split(" / ").map((part,index)=><span className="folder-level" style={{paddingLeft:index*12}} key={`${topic}-${part}`}>{index?"↳ ":""}{part}</span>)}</span><span>{entries.filter(entry=>(entry.topic||"Unfiled")===topic).length}</span></a>)}</aside>

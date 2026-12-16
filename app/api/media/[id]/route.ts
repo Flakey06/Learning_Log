@@ -1,11 +1,11 @@
-import { isAuthenticated } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
 import { getMediaEntry } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAuthenticated())) return new Response("Unauthorized", { status: 401 });
-  const entry = await getMediaEntry((await params).id);
+  const user=await currentUser();if(!user)return new Response("Unauthorized",{status:401});
+  const entry = await getMediaEntry(user.id,(await params).id);
   if (!entry?.media) return new Response("Media not found", { status: 404 });
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return new Response("Telegram is not configured", { status: 500 });

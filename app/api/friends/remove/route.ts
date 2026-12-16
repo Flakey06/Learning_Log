@@ -1,0 +1,2 @@
+import { currentUser } from "@/lib/auth";import { removeFriend } from "@/lib/db";import { NextResponse } from "next/server";
+export async function POST(request:Request){const user=await currentUser();if(!user)return NextResponse.redirect(new URL("/login",request.url),303);const data=await request.formData();await removeFriend(user.id,String(data.get("friend_id")||""));return NextResponse.redirect(new URL("/friends",request.url),303);}

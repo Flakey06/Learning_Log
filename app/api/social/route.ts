@@ -1,0 +1,2 @@
+import { currentUser } from "@/lib/auth";import { setSocialEnabled } from "@/lib/db";import { NextResponse } from "next/server";
+export async function POST(request:Request){const user=await currentUser();if(!user)return NextResponse.redirect(new URL("/login",request.url),303);const data=await request.formData();await setSocialEnabled(user.id,data.get("enabled")==="true");return NextResponse.redirect(new URL("/friends",request.url),303);}
